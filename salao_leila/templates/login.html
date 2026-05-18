@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Login – Salão Leila</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;1,400&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/@phosphor-icons/web"></script>
+<style>
+  :root {
+    --rosa: #e8a0b4; --rosa-escuro: #c4637f; --rosa-suave: #fdf0f4;
+    --dourado: #c9a96e; --dourado-claro: #f0e4cc; --creme: #faf7f2;
+    --marrom: #aa597f; --cinza: #6b6b6b; --branco: #ffffff;
+    --radius: 16px; --radius-sm: 10px;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  body {
+    font-family:'DM Sans',sans-serif;
+    min-height:100vh;
+    background: var(--creme);
+    display:flex; align-items:center; justify-content:center;
+    padding:1.5rem;
+    background-image: radial-gradient(ellipse at 20% 50%, rgba(232,160,180,.18) 0%, transparent 60%),
+                      radial-gradient(ellipse at 80% 20%, rgba(201,169,110,.15) 0%, transparent 50%);
+  }
+  .container { width:100%; max-width:440px; }
+
+  /* LOGO */
+  .logo-wrap { text-align:center; margin-bottom:2rem; }
+  .logo-circle {
+    width:68px; height:68px; border-radius:50%;
+    background: linear-gradient(135deg, var(--rosa-escuro), var(--dourado));
+    display:flex; align-items:center; justify-content:center;
+    margin:0 auto 1rem; font-size:1.8rem;
+    box-shadow: 0 6px 24px rgba(196,99,127,.3);
+  }
+  .logo-nome { font-family:'Playfair Display',serif; font-size:2rem; color:var(--marrom); }
+  .logo-nome em { color:var(--rosa-escuro); font-style:italic; }
+  .logo-sub { font-size:.88rem; color:var(--cinza); margin-top:.3rem; }
+
+  /* CARD */
+  .card {
+    background:var(--branco); border-radius:var(--radius);
+    box-shadow: 0 8px 40px rgba(61,43,31,.12);
+    overflow:hidden;
+  }
+
+  /* TABS */
+  .tabs { display:grid; grid-template-columns:1fr 1fr; background:var(--rosa-suave); }
+  .tab-btn {
+    padding:1rem; border:none; background:none; cursor:pointer;
+    font-family:'DM Sans',sans-serif; font-size:.9rem; font-weight:500;
+    color:var(--cinza); transition:.2s; border-bottom:3px solid transparent;
+    display:flex; align-items:center; justify-content:center; gap:.4rem;
+  }
+  .tab-btn.ativo { background:var(--branco); color:var(--rosa-escuro); border-bottom-color:var(--rosa-escuro); }
+  .tab-btn.ativo.admin-tab { color:var(--marrom); border-bottom-color:var(--dourado); }
+
+  /* FORMS */
+  .form-wrap { padding:1.8rem 2rem 2rem; }
+  .form-section { display:none; }
+  .form-section.ativo { display:block; animation: fadeIn .2s ease; }
+  @keyframes fadeIn { from{opacity:0;transform:translateY(6px)} to{opacity:1;transform:none} }
+
+  .campo { margin-bottom:1.1rem; }
+  .campo label { display:block; font-size:.82rem; font-weight:600; color:var(--marrom); margin-bottom:.4rem; letter-spacing:.03em; }
+  .campo input {
+    width:100%; padding:.7rem 1rem; border:1.5px solid #e8e0d8;
+    border-radius:var(--radius-sm); font-family:'DM Sans',sans-serif;
+    font-size:.92rem; background:var(--creme); color:var(--marrom);
+    outline:none; transition:.2s;
+  }
+  .campo input:focus { border-color:var(--rosa); background:var(--branco); box-shadow:0 0 0 3px rgba(232,160,180,.18); }
+
+  /* BOTÕES */
+  .btn-submit {
+    width:100%; padding:.8rem; border:none; border-radius:var(--radius-sm);
+    font-family:'DM Sans',sans-serif; font-size:.95rem; font-weight:600;
+    cursor:pointer; transition:.2s; margin-top:.3rem;
+    display:flex; align-items:center; justify-content:center; gap:.5rem;
+  }
+  .btn-rosa { background:linear-gradient(135deg,var(--rosa-escuro),#e07090); color:#fff; box-shadow:0 3px 14px rgba(196,99,127,.3); }
+  .btn-rosa:hover { transform:translateY(-1px); box-shadow:0 5px 20px rgba(196,99,127,.4); }
+  .btn-marrom { background:linear-gradient(135deg,var(--marrom),#6b3a2e); color:#fff; box-shadow:0 3px 14px rgba(61,43,31,.25); }
+  .btn-marrom:hover { transform:translateY(-1px); box-shadow:0 5px 20px rgba(61,43,31,.35); }
+
+  /* LINKS */
+  .links-row { display:flex; justify-content:space-between; align-items:center; margin-top:1.2rem; font-size:.83rem; }
+  .link-btn { background:none; border:none; color:var(--rosa-escuro); cursor:pointer; font-size:.83rem; font-family:'DM Sans',sans-serif; font-weight:500; }
+  .link-btn:hover { text-decoration:underline; }
+
+  /* DIVISOR */
+  .divisor { display:flex; align-items:center; gap:.8rem; margin:1.3rem 0; }
+  .divisor::before,.divisor::after { content:''; flex:1; height:1px; background:#ede5dc; }
+  .divisor span { font-size:.78rem; color:var(--cinza); white-space:nowrap; }
+
+  /* BADGE ADMIN */
+  .badge-admin {
+    display:inline-flex; align-items:center; gap:.35rem;
+    background:var(--dourado-claro); color:#7a4e12;
+    font-size:.78rem; font-weight:600; padding:.3rem .9rem;
+    border-radius:20px; margin-bottom:1.2rem;
+  }
+
+  /* ALERTA */
+  .alerta { padding:.75rem 1rem; border-radius:var(--radius-sm); font-size:.86rem; margin-bottom:1rem; display:none; }
+  .alerta.erro { background:#fef2f2; border-left:3px solid #ef4444; color:#991b1b; display:block; }
+  .alerta.sucesso { background:#f0fdf4; border-left:3px solid #22c55e; color:#15803d; display:block; }
+
+  /* SPINNER */
+  .spinner { width:18px; height:18px; border:2.5px solid rgba(255,255,255,.4); border-top-color:#fff; border-radius:50%; animation:spin .7s linear infinite; display:none; }
+  @keyframes spin { to{transform:rotate(360deg)} }
+
+  /* CADASTRO */
+  .form-cadastro { display:none; }
+  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:.8rem; }
+
+  @media(max-width:420px){ .form-wrap{padding:1.4rem 1.2rem} .grid2{grid-template-columns:1fr} }
+</style>
+</head>
+<body>
+
+<div class="container">
+
+  <div class="logo-wrap">
+    <div class="logo-circle"><i class="ph ph-scissors" style="font-size:1.8rem;color:#fff"></i></div>
+    <div class="logo-nome">Salão <em>Leila</em></div>
+    <div class="logo-sub">Beleza & Cuidado com carinho <i class="ph ph-sparkle"></i></div>
+  </div>
+
+  <div class="card">
+    <div class="tabs">
+      <button class="tab-btn ativo" id="tab-cliente" onclick="setTab('cliente')"><i class="ph ph-user"></i> Cliente</button>
+      <button class="tab-btn admin-tab" id="tab-admin" onclick="setTab('admin')"><i class="ph ph-briefcase"></i> Administradora</button>
+    </div>
+
+    <div class="form-wrap">
+
+      <!-- ─── ALERTA GLOBAL ─── -->
+      <div class="alerta" id="alerta-geral"></div>
+
+      <!-- ─── LOGIN CLIENTE ─── -->
+      <div class="form-section ativo" id="sec-login-cliente">
+        <div class="campo">
+          <label>Telefone</label>
+          <input type="tel" id="cli-tel" placeholder="(11) 99999-9999" oninput="mascaraTel(this)" onkeydown="enterKey(event,'cli-senha')">
+        </div>
+        <div class="campo">
+          <label>Senha</label>
+          <input type="password" id="cli-senha" placeholder="••••••••" onkeydown="enterKey(event,null,'loginCliente')">
+        </div>
+        <button class="btn-submit btn-rosa" onclick="loginCliente()">
+          <span>Entrar</span>
+          <div class="spinner" id="sp-cli"></div>
+        </button>
+        <div class="links-row">
+          <button class="link-btn" onclick="setView('cadastro')"><i class="ph ph-plus-circle"></i> Criar conta</button>
+          <button class="link-btn" onclick="alert('Entre em contato pelo telefone do salao.')">Esqueci a senha</button>
+        </div>
+      </div>
+
+      <!-- ─── CADASTRO CLIENTE ─── -->
+      <div class="form-section" id="sec-cadastro">
+        <div class="grid2">
+          <div class="campo" style="grid-column:1/-1">
+            <label>Nome completo *</label>
+            <input type="text" id="cad-nome" placeholder="Seu nome completo">
+          </div>
+          <div class="campo">
+            <label>Telefone *</label>
+            <input type="tel" id="cad-tel" placeholder="(11) 99999-9999" oninput="mascaraTel(this)">
+          </div>
+          <div class="campo">
+            <label>E-mail</label>
+            <input type="email" id="cad-email" placeholder="opcional">
+          </div>
+          <div class="campo">
+            <label>Senha *</label>
+            <input type="password" id="cad-senha" placeholder="mínimo 6 caracteres">
+          </div>
+          <div class="campo">
+            <label>Confirmar senha *</label>
+            <input type="password" id="cad-confirmar" placeholder="repita a senha">
+          </div>
+        </div>
+        <button class="btn-submit btn-rosa" onclick="cadastrar()">
+          <span>Criar minha conta</span>
+          <div class="spinner" id="sp-cad"></div>
+        </button>
+        <div class="links-row">
+          <button class="link-btn" onclick="setView('login-cliente')">← Já tenho conta</button>
+        </div>
+      </div>
+
+      <!-- ─── LOGIN ADMIN ─── -->
+      <div class="form-section" id="sec-login-admin">
+        <div style="text-align:center;margin-bottom:1.3rem">
+          <span class="badge-admin"><i class="ph ph-lock"></i> Acesso exclusivo da proprietária</span>
+        </div>
+        <div class="campo">
+          <label>E-mail</label>
+          <input type="email" id="adm-usuario" placeholder="leila@salao.com" onkeydown="enterKey(event,'adm-senha')">
+        </div>
+        <div class="campo">
+          <label>Senha</label>
+          <input type="password" id="adm-senha" placeholder="••••••••" onkeydown="enterKey(event,null,'loginAdmin')">
+        </div>
+        <button class="btn-submit btn-marrom" onclick="loginAdmin()">
+          <span>Entrar no painel</span>
+          <div class="spinner" id="sp-adm"></div>
+        </button>
+        <div class="links-row" style="justify-content:center">
+          <button class="link-btn" onclick="alert('Entre em contato com o suporte tecnico.')">Esqueci a senha</button>
+        </div>
+      </div>
+
+    </div><!-- /form-wrap -->
+  </div><!-- /card -->
+
+</div><!-- /container -->
+
+<script>
+let tabAtual = 'cliente';
+
+function mascaraTel(el) {
+  let v = el.value.replace(/\D/g,'');
+  if(v.length<=2) v=v;
+  else if(v.length<=6) v=`(${v.slice(0,2)}) ${v.slice(2)}`;
+  else if(v.length<=10) v=`(${v.slice(0,2)}) ${v.slice(2,6)}-${v.slice(6)}`;
+  else v=`(${v.slice(0,2)}) ${v.slice(2,7)}-${v.slice(7,11)}`;
+  el.value=v;
+}
+
+function enterKey(e, nextId, fn) {
+  if(e.key !== 'Enter') return;
+  if(nextId) document.getElementById(nextId).focus();
+  else if(fn) window[fn]();
+}
+
+function setTab(tab) {
+  tabAtual = tab;
+  document.getElementById('tab-cliente').classList.toggle('ativo', tab==='cliente');
+  document.getElementById('tab-admin').classList.toggle('ativo', tab==='admin');
+  document.querySelectorAll('.form-section').forEach(s => s.classList.remove('ativo'));
+  limparAlerta();
+  if(tab==='cliente') {
+    document.getElementById('sec-login-cliente').classList.add('ativo');
+  } else {
+    document.getElementById('sec-login-admin').classList.add('ativo');
+    setTimeout(()=>document.getElementById('adm-usuario').focus(), 100);
+  }
+}
+
+function setView(view) {
+  limparAlerta();
+  document.querySelectorAll('.form-section').forEach(s => s.classList.remove('ativo'));
+  if(view==='cadastro') document.getElementById('sec-cadastro').classList.add('ativo');
+  else document.getElementById('sec-login-cliente').classList.add('ativo');
+}
+
+function mostrarAlerta(msg, tipo='erro') {
+  const el = document.getElementById('alerta-geral');
+  el.textContent = msg;
+  el.className = 'alerta ' + tipo;
+}
+function limparAlerta() {
+  const el = document.getElementById('alerta-geral');
+  el.className = 'alerta';
+  el.textContent = '';
+}
+
+function setLoading(spId, btnEl, on) {
+  const sp = document.getElementById(spId);
+  const span = btnEl.querySelector('span');
+  sp.style.display = on ? 'block' : 'none';
+  span.style.opacity = on ? '.4' : '1';
+  btnEl.disabled = on;
+}
+
+async function loginCliente() {
+  const btn = event.currentTarget;
+  const telefone = document.getElementById('cli-tel').value;
+  const senha = document.getElementById('cli-senha').value;
+  if(!telefone || !senha) { mostrarAlerta('Preencha telefone e senha.'); return; }
+  setLoading('sp-cli', btn, true); limparAlerta();
+  try {
+    const r = await fetch('/api/auth/login-cliente', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({telefone, senha})
+    });
+    const d = await r.json();
+    if(d.success) { mostrarAlerta('Login realizado! Redirecionando...', 'sucesso'); setTimeout(()=>location.href=d.redirect, 600); }
+    else { mostrarAlerta(d.erro); setLoading('sp-cli', btn, false); }
+  } catch(e) { mostrarAlerta('Erro de conexao. Tente novamente.'); setLoading('sp-cli', btn, false); }
+}
+
+async function cadastrar() {
+  const btn = event.currentTarget;
+  const nome = document.getElementById('cad-nome').value;
+  const telefone = document.getElementById('cad-tel').value;
+  const email = document.getElementById('cad-email').value;
+  const senha = document.getElementById('cad-senha').value;
+  const confirmar = document.getElementById('cad-confirmar').value;
+  if(!nome||!telefone||!senha) { mostrarAlerta('Preencha os campos obrigatorios (*)'); return; }
+  setLoading('sp-cad', btn, true); limparAlerta();
+  try {
+    const r = await fetch('/api/auth/cadastro-cliente', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({nome, telefone, email, senha, confirmar})
+    });
+    const d = await r.json();
+    if(d.success) { mostrarAlerta('Conta criada! Redirecionando...', 'sucesso'); setTimeout(()=>location.href=d.redirect, 600); }
+    else { mostrarAlerta(d.erro); setLoading('sp-cad', btn, false); }
+  } catch(e) { mostrarAlerta('Erro de conexao.'); setLoading('sp-cad', btn, false); }
+}
+
+async function loginAdmin() {
+  const btn = event.currentTarget;
+  const usuario = document.getElementById('adm-usuario').value;
+  const senha = document.getElementById('adm-senha').value;
+  if(!usuario||!senha) { mostrarAlerta('Preencha usuario e senha.'); return; }
+  setLoading('sp-adm', btn, true); limparAlerta();
+  try {
+    const r = await fetch('/api/auth/login-admin', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({usuario, senha})
+    });
+    const d = await r.json();
+    if(d.success) { mostrarAlerta('Acesso liberado! Redirecionando...', 'sucesso'); setTimeout(()=>location.href=d.redirect, 600); }
+    else { mostrarAlerta(d.erro); setLoading('sp-adm', btn, false); }
+  } catch(e) { mostrarAlerta('Erro de conexao.'); setLoading('sp-adm', btn, false); }
+}
+</script>
+</body>
+</html>

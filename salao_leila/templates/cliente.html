@@ -1,0 +1,285 @@
+{% extends "base.html" %}
+{% block title %}Área do Cliente – Salão Leila{% endblock %}
+{% block content %}
+
+<div class="hero" style="padding:2rem">
+  <h1 style="font-size:2rem">Olá, <em>{{ cliente_nome.split()[0] }}</em>! <i class="ph ph-hand-waving"></i></h1>
+  <p>Agende seus serviços e acompanhe seu histórico</p>
+</div>
+
+<div class="container">
+  <div class="tabs">
+    <button class="tab ativo" onclick="abrirTab('agendar',this)"><i class="ph ph-calendar-plus"></i> Agendar</button>
+    <button class="tab" onclick="abrirTab('meus-ag',this)"><i class="ph ph-list-checks"></i> Meus Agendamentos</button>
+    <button class="tab" onclick="abrirTab('historico',this)"><i class="ph ph-clock-clockwise"></i> Histórico</button>
+  </div>
+
+  <!-- TAB AGENDAR -->
+  <div id="tab-agendar">
+    <div class="card">
+      <div class="card-titulo"><span class="icone"><i class="ph ph-scissors"></i></span>Novo Agendamento</div>
+      <div class="campo">
+        <label>Escolha os serviços desejados</label>
+        <div class="servicos-grid" id="lista-servicos"><div class="spinner"></div></div>
+      </div>
+      <div id="resumo-servicos" style="background:var(--dourado-claro);border-radius:var(--radius-sm);padding:.8rem 1rem;margin-bottom:1rem;display:none">
+        <span style="font-size:.85rem;font-weight:600;color:var(--marrom)">Total estimado: </span>
+        <span id="txt-total" style="color:var(--rosa-escuro);font-weight:700;font-size:1.1rem"></span>
+        <span style="font-size:.8rem;color:var(--cinza);margin-left:.5rem">| Duração: </span>
+        <span id="txt-duracao" style="font-size:.85rem;color:var(--cinza)"></span>
+      </div>
+      <div class="grid2">
+        <div class="campo"><label>Data</label><input type="date" id="inp-data" onchange="carregarHorarios()"></div>
+        <div class="campo"><label>Horário</label><select id="inp-hora"><option value="">— selecione uma data —</option></select></div>
+      </div>
+      <div class="campo"><label>Observações (opcional)</label><textarea id="inp-obs" rows="2" placeholder="Ex: preferência de produto, condição do cabelo..."></textarea></div>
+      <button class="btn btn-primary btn-block" onclick="realizarAgendamento()">Confirmar Agendamento <i class="ph ph-check-circle"></i></button>
+    </div>
+  </div>
+
+  <!-- TAB MEUS AGENDAMENTOS -->
+  <div id="tab-meus-ag" style="display:none">
+    <div class="card">
+      <div class="card-titulo"><span class="icone"><i class="ph ph-calendar"></i></span>Próximos Agendamentos</div>
+      <div id="lista-meus-ag"><div class="spinner"></div></div>
+    </div>
+  </div>
+
+  <!-- TAB HISTÓRICO -->
+  <div id="tab-historico" style="display:none">
+    <div class="card">
+      <div class="card-titulo"><span class="icone"><i class="ph ph-clock-clockwise"></i></span>Histórico de Agendamentos</div>
+      <div style="display:flex;gap:.7rem;margin-bottom:1rem;flex-wrap:wrap">
+        <div class="campo" style="flex:1;margin:0"><label>De</label><input type="date" id="hist-ini"></div>
+        <div class="campo" style="flex:1;margin:0"><label>Até</label><input type="date" id="hist-fim"></div>
+        <button class="btn btn-secondary" style="align-self:flex-end" onclick="carregarHistorico()">Filtrar</button>
+      </div>
+      <div id="lista-historico"></div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL EDITAR -->
+<div class="modal-overlay" id="modal-editar">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-titulo">Alterar Agendamento</div>
+      <button class="btn-fechar" onclick="fecharModal('modal-editar')"><i class="ph ph-x"></i></button>
+    </div>
+    <input type="hidden" id="edit-ag-id">
+    <div class="alerta alerta-aviso"><i class="ph ph-warning"></i> Alterações só são permitidas até 2 dias antes. Após esse prazo, ligue para o salão.</div>
+    <div class="grid2">
+      <div class="campo"><label>Nova data</label><input type="date" id="edit-data" onchange="carregarHorariosEdicao()"></div>
+      <div class="campo"><label>Novo horário</label><select id="edit-hora"><option>— selecione —</option></select></div>
+    </div>
+    <div class="campo"><label>Observações</label><textarea id="edit-obs" rows="2"></textarea></div>
+    <div style="display:flex;gap:.7rem">
+      <button class="btn btn-primary" onclick="salvarEdicao()">Salvar Alteração</button>
+      <button class="btn btn-ghost" onclick="fecharModal('modal-editar')">Cancelar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+let servicosSelecionados = [];
+
+function mascaraTel(el){
+  let v=el.value.replace(/\D/g,'');
+  if(v.length<=2)v=v;else if(v.length<=6)v=`(${v.slice(0,2)}) ${v.slice(2)}`;
+  else if(v.length<=10)v=`(${v.slice(0,2)}) ${v.slice(2,6)}-${v.slice(6)}`;
+  else v=`(${v.slice(0,2)}) ${v.slice(2,7)}-${v.slice(7,11)}`;
+  el.value=v;
+}
+function abrirTab(id,btn){
+  document.querySelectorAll('[id^="tab-"]').forEach(t=>t.style.display='none');
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('ativo'));
+  document.getElementById('tab-'+id).style.display='';
+  btn.classList.add('ativo');
+  if(id==='meus-ag') carregarMeusAgendamentos();
+  if(id==='historico'){
+    const hoje=new Date(), m3=new Date(); m3.setMonth(m3.getMonth()-3);
+    document.getElementById('hist-ini').value=m3.toISOString().split('T')[0];
+    document.getElementById('hist-fim').value=hoje.toISOString().split('T')[0];
+    carregarHistorico();
+  }
+}
+function fecharModal(id){document.getElementById(id).classList.remove('aberto')}
+function fmtData(s){if(!s)return'';const[y,m,d]=s.split('-');return`${d}/${m}/${y}`}
+function fmtReais(v){return'R$ '+(+v||0).toFixed(2).replace('.',',')}
+
+// Carrega serviços no init
+async function carregarServicos(){
+  try {
+    const r=await fetch('/api/servicos');
+    if (!r.ok) throw new Error('Erro na requisição: ' + r.status);
+    const servicos=await r.json();
+    if (!Array.isArray(servicos)) throw new Error('Dados inválidos: ' + JSON.stringify(servicos));
+    const el=document.getElementById('lista-servicos');
+    if (!el) throw new Error('Elemento lista-servicos não encontrado');
+    el.innerHTML='';
+    if (servicos.length === 0) {
+      el.innerHTML='<p style="color:var(--cinza);text-align:center;padding:1rem">Nenhum serviço disponível</p>';
+      return;
+    }
+    servicos.forEach(s=>{
+      const div = document.createElement('div');
+      div.className = 'servico-check';
+      div.id = 'sv-' + s.id;
+      div.setAttribute('data-id', s.id);
+      div.setAttribute('data-preco', s.preco);
+      div.setAttribute('data-duracao', s.duracao_min);
+      div.style.cssText = 'display:flex;align-items:center;gap:.7rem;padding:.7rem 1rem;border-radius:var(--radius-sm);border:1.5px solid #eee;cursor:pointer;transition:.2s;margin-bottom:.5rem';
+      div.innerHTML = `
+        <span class="sv-nome" style="font-weight:500;font-size:.9rem;flex:1">${s.nome}</span>
+        <span class="sv-preco" style="color:var(--dourado);font-weight:700;font-size:.9rem">${fmtReais(s.preco)}</span>
+      `;
+      div.onclick = function() { toggleServico(s.id, s.preco, s.duracao_min); };
+      el.appendChild(div);
+    });
+  } catch(e) {
+    console.error('Erro ao carregar serviços:', e);
+    document.getElementById('lista-servicos').innerHTML='<p style="color:red;text-align:center;padding:1rem">Erro ao carregar serviços. Recarregue a página.</p>';
+  }
+}
+function toggleServico(id,preco,dur){
+  const el=document.getElementById('sv-'+id);
+  if (!el) return;
+  const idx=servicosSelecionados.findIndex(s=>s.id===id);
+  if(idx===-1){
+    servicosSelecionados.push({id,preco,dur});
+    el.style.borderColor='var(--rosa-escuro)';
+    el.style.background='var(--rosa-suave)';
+  } else {
+    servicosSelecionados.splice(idx,1);
+    el.style.borderColor='#eee';
+    el.style.background='transparent';
+  }
+  atualizarResumo();
+}
+function atualizarResumo(){
+  const total=servicosSelecionados.reduce((a,s)=>a+s.preco,0);
+  const dur=servicosSelecionados.reduce((a,s)=>a+s.dur,0);
+  const el=document.getElementById('resumo-servicos');
+  if(servicosSelecionados.length>0){
+    document.getElementById('txt-total').textContent=fmtReais(total);
+    document.getElementById('txt-duracao').textContent=dur+'min';
+    el.style.display='';
+  } else el.style.display='none';
+}
+async function carregarHorarios(){
+  const data=document.getElementById('inp-data').value; if(!data)return;
+  const r=await fetch('/api/horarios-disponiveis?data='+data); const hrs=await r.json();
+  const sel=document.getElementById('inp-hora');
+  sel.innerHTML='<option value="">— selecione —</option>';
+  hrs.forEach(h=>sel.innerHTML+=`<option value="${h}">${h}</option>`);
+}
+async function carregarHorariosEdicao(){
+  const data=document.getElementById('edit-data').value; if(!data)return;
+  const r=await fetch('/api/horarios-disponiveis?data='+data); const hrs=await r.json();
+  const sel=document.getElementById('edit-hora');
+  sel.innerHTML='<option value="">— selecione —</option>';
+  hrs.forEach(h=>sel.innerHTML+=`<option value="${h}">${h}</option>`);
+}
+async function realizarAgendamento(){
+  if(servicosSelecionados.length===0){alert('Selecione ao menos um serviço');return}
+  const data=document.getElementById('inp-data').value;
+  const hora=document.getElementById('inp-hora').value;
+  if(!data||!hora){alert('Selecione data e horário');return}
+  const body={data,hora,servicos:servicosSelecionados.map(s=>s.id),observacoes:document.getElementById('inp-obs').value};
+  const r=await fetch('/api/agendamentos',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  const d=await r.json();
+  if(d.success){
+    let msg=`Agendamento para ${fmtData(data)} às ${hora}!`;
+    if(d.sugestao?.tem_outros){
+      msg+=`\n\nVocê já tem agendamentos nesta semana:\n`;
+      d.sugestao.agendamentos.forEach(a=>msg+=`  • ${fmtData(a.data)} às ${a.hora}\n`);
+      msg+=`\nQue tal agrupar tudo no mesmo dia?`;
+    }
+    alert(msg);
+    servicosSelecionados=[];
+    document.querySelectorAll('.servico-check').forEach(e=>{
+      e.style.borderColor='#eee';
+      e.style.background='transparent';
+    });
+    atualizarResumo();
+    document.getElementById('inp-data').value='';
+    document.getElementById('inp-hora').innerHTML='<option>— selecione —</option>';
+    document.getElementById('inp-obs').value='';
+  } else alert('Erro: '+d.erro);
+}
+async function carregarMeusAgendamentos(){
+  const hoje=new Date().toISOString().split('T')[0];
+  const r=await fetch(`/api/agendamentos/meus?data_ini=${hoje}&data_fim=2099-12-31`);
+  const ags=await r.json();
+  const el=document.getElementById('lista-meus-ag');
+  if(!ags.length){el.innerHTML='<p style="color:var(--cinza);text-align:center;padding:1rem">Nenhum agendamento futuro</p>';return}
+  el.innerHTML=ags.map(a=>`
+    <div class="ag-item">
+      <div>
+        <div class="ag-data"><i class="ph ph-calendar"></i> ${fmtData(a.data)} <span class="ag-hora">às ${a.hora}</span></div>
+        <div class="ag-servicos"><i class="ph ph-scissors"></i> ${a.servicos_nomes}</div>
+        <div style="margin-top:.3rem"><span class="badge badge-${a.status}">${a.status}</span></div>
+      </div>
+      <div style="text-align:right">
+        <div class="ag-total">${fmtReais(a.total)}</div>
+        <div style="display:flex;gap:.4rem;margin-top:.5rem">
+          <button class="btn btn-secondary btn-sm" onclick="abrirEditar(${a.id},'${a.data}','${a.hora}','${(a.observacoes||'').replace(/'/g,'')}')"><i class="ph ph-pencil-simple"></i></button>
+          <button class="btn btn-danger btn-sm" onclick="cancelarAg(${a.id})"><i class="ph ph-trash"></i></button>
+        </div>
+      </div>
+    </div>`).join('');
+}
+function abrirEditar(id,data,hora,obs){
+  document.getElementById('edit-ag-id').value=id;
+  document.getElementById('edit-data').value=data;
+  document.getElementById('edit-obs').value=obs;
+  document.getElementById('modal-editar').classList.add('aberto');
+  carregarHorariosEdicao().then(()=>{
+    const sel=document.getElementById('edit-hora');
+    for(let o of sel.options){if(o.value===hora)o.selected=true;}
+  });
+}
+async function salvarEdicao(){
+  const id=document.getElementById('edit-ag-id').value;
+  const data=document.getElementById('edit-data').value;
+  const hora=document.getElementById('edit-hora').value;
+  const obs=document.getElementById('edit-obs').value;
+  const r=await fetch(`/api/agendamentos/${id}`,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({data,hora,observacoes:obs})});
+  const d=await r.json();
+  if(d.success){fecharModal('modal-editar');carregarMeusAgendamentos();alert('Agendamento alterado!')}
+  else alert('❌ '+d.erro);
+}
+async function cancelarAg(id){
+  if(!confirm('Cancelar este agendamento?'))return;
+  const r=await fetch(`/api/agendamentos/${id}`,{method:'DELETE'});
+  const d=await r.json();
+  if(d.success){carregarMeusAgendamentos();alert('Agendamento cancelado.')}
+  else alert('❌ '+d.erro);
+}
+async function carregarHistorico(){
+  const ini=document.getElementById('hist-ini').value;
+  const fim=document.getElementById('hist-fim').value;
+  const r=await fetch(`/api/agendamentos/meus?data_ini=${ini}&data_fim=${fim}`);
+  const ags=await r.json();
+  const el=document.getElementById('lista-historico');
+  if(!ags.length){el.innerHTML='<p style="color:var(--cinza);text-align:center;padding:1rem">Nenhum agendamento neste período</p>';return}
+  el.innerHTML=ags.map(a=>`
+    <div class="ag-item">
+      <div>
+        <div class="ag-data"><i class="ph ph-calendar"></i> ${fmtData(a.data)} às ${a.hora}</div>
+        <div class="ag-servicos"><i class="ph ph-scissors"></i> ${a.servicos_nomes}</div>
+        ${a.observacoes?`<div style="font-size:.82rem;color:var(--cinza);margin-top:.2rem"><i class="ph ph-chat-text"></i> ${a.observacoes}</div>`:''}
+        <span class="badge badge-${a.status}" style="margin-top:.3rem">${a.status}</span>
+      </div>
+      <div class="ag-total">${fmtReais(a.total)}</div>
+    </div>`).join('');
+  const totalGasto=ags.filter(a=>a.status==='concluido').reduce((s,a)=>s+(a.total||0),0);
+  if(totalGasto>0) el.innerHTML+=`<div style="text-align:right;padding:.8rem 0;font-weight:700;color:var(--rosa-escuro)">Total gasto no período: ${fmtReais(totalGasto)}</div>`;
+}
+
+// Init
+const amanha=new Date(); amanha.setDate(amanha.getDate()+1);
+document.getElementById('inp-data').min=amanha.toISOString().split('T')[0];
+carregarServicos();
+</script>
+{% endblock %}

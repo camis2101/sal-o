@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}Salão Leila – Beleza & Cuidado{% endblock %}
+{% block content %}
+
+<div class="hero">
+  <h1>Bem-vinda ao Salão <em>Leila</em></h1>
+  <p>Agende seus serviços com facilidade e cuide da sua beleza com carinho <i class="ph ph-sparkle"></i></p>
+</div>
+
+<div class="container" style="padding-top:2.5rem">
+  <div class="grid2" style="max-width:680px;margin:0 auto">
+
+    <a href="/cliente" style="text-decoration:none">
+      <div class="card" style="text-align:center;border-top:4px solid var(--rosa-escuro);cursor:pointer;transition:.2s" onmouseover="this.style.transform='translateY(-4px)'" onmouseout="this.style.transform=''">
+        <div style="font-size:3rem;margin-bottom:1rem"><i class="ph ph-user-circle" style="color:var(--rosa-escuro)"></i></div>
+        <div style="font-family:'Playfair Display',serif;font-size:1.3rem;margin-bottom:.5rem">Área do Cliente</div>
+        <p style="color:var(--cinza);font-size:.9rem">Agende, visualize histórico e gerencie seus horários</p>
+        <div class="btn btn-primary" style="margin-top:1.2rem;justify-content:center;width:100%">Entrar <i class="ph ph-arrow-right"></i></div>
+      </div>
+    </a>
+
+    <a href="/proprietaria" style="text-decoration:none">
+      <div class="card" style="text-align:center;border-top:4px solid var(--dourado);cursor:pointer;transition:.2s" onmouseover="this.style.transform='translateY(-4px)'" onmouseout="this.style.transform=''">
+        <div style="font-size:3rem;margin-bottom:1rem"><i class="ph ph-storefront" style="color:var(--dourado)"></i></div>
+        <div style="font-family:'Playfair Display',serif;font-size:1.3rem;margin-bottom:.5rem">Gestão do Salão</div>
+        <p style="color:var(--cinza);font-size:.9rem">Agendamentos, confirmações, status e relatórios gerenciais</p>
+        <div class="btn btn-primary" style="margin-top:1.2rem;justify-content:center;width:100%;background:linear-gradient(135deg,var(--marrom),var(--dourado))">Entrar <i class="ph ph-arrow-right"></i></div>
+      </div>
+    </a>
+
+  </div>
+</div>
+
+{% endblock %}
